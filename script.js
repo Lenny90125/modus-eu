@@ -135,7 +135,7 @@ async function loadProductDisplay(product, container, isCollectionPage = false, 
       const imageKey = `Image${i}`;
       if (product[imageKey]) {
         allImages.push({
-          candidates: [...new Set([getFallbackImageUrl(product.Product_Code, i), product[imageKey]])],
+          candidates: [...new Set([getFallbackImageUrl(product.Product_Code, i, 'jpg'), getFallbackImageUrl(product.Product_Code, i, 'png'), product[imageKey]])],
           isMain: false,
           is3D: false
         });
@@ -147,7 +147,7 @@ async function loadProductDisplay(product, container, isCollectionPage = false, 
       // Only check for fallback images if we're using the fallback main image
       for (let i = 2; i <= 4; i++) {
         allImages.push({
-          candidates: [getFallbackImageUrl(product.Product_Code, i)],
+          candidates: [getFallbackImageUrl(product.Product_Code, i, 'jpg'), getFallbackImageUrl(product.Product_Code, i, 'png')],
           isMain: false,
           is3D: false
         });
@@ -575,6 +575,10 @@ function applyFilters(fromSearch = false) {
     }
   });
 
+  if (searchTerm) {
+    filters['search'] = searchTerm;
+  }
+
   console.log('Filters to apply:', filters);
   loadProducts(1, 12, filters);
 }
@@ -591,6 +595,8 @@ async function loadProducts(page = 1, limit = 12, filters = {}) {
     for (const filterName in filters) {
       if (filterName === 'has_3d') {
         queryParams.append('has_3d', 1);
+      } else if (filterName === 'search') {
+        queryParams.append('search', filters[filterName]);
       } else if (Array.isArray(filters[filterName])) {
         filters[filterName].forEach(value => {
           queryParams.append(`${filterName}[]`, value);
@@ -988,14 +994,13 @@ function toFullSizeUrl(url) {
  * @returns {Array<string>} Deduplicated candidate URLs, internal first
  */
 function buildImageCandidates(productCode, dbUrl) {
-  const candidates = [
-    `${IMAGE_BASE_URL}${productCode}.jpg`,
-    `${IMAGE_BASE_URL}${productCode}_1.jpg`,
-    `${IMAGE_BASE_URL}${productCode}_2.jpg`,
-    `${IMAGE_BASE_URL}${productCode}_3.jpg`,
-    `${IMAGE_BASE_URL}${productCode}_4.jpg`,
-    dbUrl || ''
-  ].filter(url => url);
+  const candidates = [];
+  const names = [productCode, `${productCode}_1`, `${productCode}_2`, `${productCode}_3`, `${productCode}_4`];
+  for (const name of names) {
+    candidates.push(`${IMAGE_BASE_URL}${name}.jpg`);
+    candidates.push(`${IMAGE_BASE_URL}${name}.png`);
+  }
+  if (dbUrl) candidates.push(dbUrl);
   return [...new Set(candidates)];
 }
 
@@ -1078,12 +1083,9 @@ function createImageFromCandidates(candidates, useThumbnail, altText, className,
  * @param {number} [index] - Optional index for additional images
  * @returns {string} The fallback image URL
  */
-function getFallbackImageUrl(productCode, index = null) {
-  if (index === null) {
-    return `${IMAGE_BASE_URL}${productCode}.jpg`;
-  } else {
-    return `${IMAGE_BASE_URL}${productCode}_${index}.jpg`;
-  }
+function getFallbackImageUrl(productCode, index = null, ext = 'jpg') {
+  const suffix = index === null ? '' : `_${index}`;
+  return `${IMAGE_BASE_URL}${productCode}${suffix}.${ext}`;
 }
 
 

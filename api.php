@@ -151,6 +151,14 @@ if (isset($_GET['list'])) {
         $conditions[] = "3DLink IS NOT NULL AND 3DLink != ''";
     }
 
+    // Handle text search in WebDescription and Product_Code
+    if (isset($_GET['search']) && trim($_GET['search']) !== '') {
+        $searchTerm = trim($_GET['search']);
+        $conditions[] = "(WebDescription LIKE ? OR Product_Code LIKE ?)";
+        $params[] = "%$searchTerm%";
+        $params[] = "%$searchTerm%";
+    }
+
     if (!empty($conditions)) {
         $query .= " AND " . implode(' AND ', $conditions);
     }
