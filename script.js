@@ -1242,7 +1242,7 @@ function injectInquiryBadge() {
   badge.id = 'inquiry-badge';
   badge.href = '/inquiry';
   badge.className = 'inquiry-badge';
-  badge.title = 'Anfrageliste öffnen';
+  badge.title = 'Open Inquiry List';
   document.body.appendChild(badge);
   updateInquiryBadge();
 }
@@ -1250,7 +1250,7 @@ function injectInquiryBadge() {
 function updateInquiryBadge() {
   const badge = document.getElementById('inquiry-badge');
   if (!badge) return;
-  badge.textContent = `Anfrage (${getInquiryList().length})`;
+  badge.textContent = `Inquiry List (${getInquiryList().length})`;
 }
 
 function createInquiryButton(product, style) {
@@ -1261,7 +1261,7 @@ function createInquiryButton(product, style) {
 
   const refresh = () => {
     const inList = isInInquiry(product.Product_Code);
-    btn.textContent = inList ? '✓ In der Anfrageliste' : '+ Zur Anfrageliste';
+    btn.textContent = inList ? '✓ In inquiry list' : '+ Inquiry list';
     btn.classList.toggle('in-list', inList);
   };
   refresh();
@@ -1312,17 +1312,17 @@ async function loadInquiryPage() {
     const message = document.getElementById('inquiry-message').value.trim();
 
     if (current.length === 0) {
-      status.textContent = 'Ihre Anfrageliste ist leer.';
+      status.textContent = 'Your inquiry list is empty.';
       status.className = 'inquiry-status error';
       return;
     }
     if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      status.textContent = 'Bitte geben Sie Ihren Namen und eine gültige E-Mail-Adresse an.';
+      status.textContent = 'Please add your name and a valid e-mail address';
       status.className = 'inquiry-status error';
       return;
     }
 
-    status.textContent = 'Anfrage wird gesendet ...';
+    status.textContent = 'sending inquiry ...';
     status.className = 'inquiry-status';
 
     try {
@@ -1333,7 +1333,7 @@ async function loadInquiryPage() {
       });
       const result = await response.json();
       if (result.success) {
-        status.textContent = `Vielen Dank, ${name}! Ihre Anfrage wurde an ${INQUIRY_EMAIL} gesendet.`;
+        status.textContent = `Thank you, ${name}! Your inquiry was sent to ${INQUIRY_EMAIL}.`;
         status.className = 'inquiry-status success';
         saveInquiryList([]);
         loadInquiryPage();
@@ -1343,7 +1343,7 @@ async function loadInquiryPage() {
     } catch (err) {
       status.textContent = '';
       status.className = 'inquiry-status error';
-      status.append(`Die Anfrage konnte nicht direkt gesendet werden (${err.message}). `);
+      status.append(`The inquiry could not be sent (${err.message}). `);
       const link = document.createElement('a');
       link.href = buildInquiryMailto(name, company, email, message, current);
       link.textContent = 'Stattdessen per E-Mail-Programm senden';
@@ -1355,7 +1355,7 @@ async function loadInquiryPage() {
 function renderInquiryList(container, items) {
   container.innerHTML = '';
   if (items.length === 0) {
-    container.innerHTML = '<p>Ihre Anfrageliste ist leer. <a href="/products">Zur Produktübersicht</a></p>';
+    container.innerHTML = '<p>Your inquiry list is empty. <a href="/products">Back to the products</a></p>';
     return;
   }
 
@@ -1398,16 +1398,16 @@ function renderInquiryList(container, items) {
 }
 
 function buildInquiryMailto(name, company, email, message, items) {
-  const subject = `Produktanfrage über modusfurniture.eu${name ? ' – ' + name : ''}`;
+  const subject = `Inquiry to modusfurniture.eu${name ? ' – ' + name : ''}`;
   const lines = [
     `Name: ${name}`,
-    `Firma: ${company}`,
+    `Company: ${company}`,
     `E-Mail: ${email}`,
     '',
-    'Nachricht:',
+    'Message:',
     message,
     '',
-    `Angefragte Produkte (${items.length}):`
+    `Number of productts (${items.length}):`
   ];
   for (const item of items) {
     lines.push(`- ${item.code} | ${item.description || ''} | ${item.collection || ''}`);
