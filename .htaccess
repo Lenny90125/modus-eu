@@ -7,6 +7,9 @@ RewriteRule ^$ index.html [L]
 # Serve products.html for /products
 RewriteRule ^products$ products.html [L]
 
+# Serve inquiry.html for /inquiry
+RewriteRule ^inquiry/?$ inquiry.html [L]
+
 # Rewrite single product URLs (e.g., /product/PRODUCTCODE to product.html?product_code=PRODUCTCODE)
 RewriteRule ^product/([^/]+)$ product.html?product_code=$1 [L]
 
