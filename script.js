@@ -1384,7 +1384,7 @@ function renderInquiryList(container, items) {
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.className = 'inquiry-remove-btn';
-    removeBtn.textContent = 'Entfernen';
+    removeBtn.textContent = 'Delete';
     removeBtn.addEventListener('click', () => {
       removeFromInquiry(item.code);
       loadInquiryPage();
