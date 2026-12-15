@@ -125,7 +125,7 @@ async function loadProductDisplay(product, container, isCollectionPage = false, 
 
     // 1. Main image slot: internal files first, then MainImage from the database
     allImages.push({
-      candidates: buildImageCandidates(product.Product_Code, product.MainImage || ''),
+      candidates: buildImageCandidates(product.Product_Code, product.MainImage || '', product),
       isMain: true,
       is3D: false
     });
@@ -338,7 +338,8 @@ async function loadCollectionProducts(collectionProduct, rightColumnContainer) {
           product.WebDescription || 'Product Image',
           'collection-product-thumbnail',
           'width: 60px; height: 60px; object-fit: cover;',
-          true   // useThumbnail = true → thumbnails
+          true,  // useThumbnail = true → thumbnails
+          product
         );
 
         // Create image container
@@ -634,7 +635,8 @@ async function loadProducts(page = 1, limit = 12, filters = {}) {
             product.WebDescription || 'Product Image',
             'product-thumbnail',
             'width: 100%; height: 200px; object-fit: contain;',
-            true   // useThumbnail = true → thumbnails
+            true,  // useThumbnail = true → thumbnails
+            product
           );
 
           // Create image container
@@ -735,7 +737,8 @@ function displayRelatedProducts(products) {
           product.WebDescription || 'Product Image',
           'related-product-img',
           'width: 100%; height: 100%; object-fit: contain;',
-          true   // useThumbnail = true → thumbnails
+          true,  // useThumbnail = true → thumbnails
+          product
         );
         imageContainer.appendChild(productimg);
 
@@ -988,12 +991,15 @@ function toFullSizeUrl(url) {
 
 /**
  * Builds the ordered candidate list for the main image of a product:
- * internal files first, then the database link
+ * internal files first, then the database link.
+ * Exception: for subcategory "Bed", if nothing else matches, the product code
+ * without its last character is tried as well (e.g. X79BH3 -> X79BH)
  * @param {string} productCode - The product code
  * @param {string} dbUrl - The MainImage URL from the database (may be empty)
+ * @param {object} [product] - The product (used for the Bed exception)
  * @returns {Array<string>} Deduplicated candidate URLs, internal first
  */
-function buildImageCandidates(productCode, dbUrl) {
+function buildImageCandidates(productCode, dbUrl, product = null) {
   const candidates = [];
   const names = [productCode, `${productCode}_1`, `${productCode}_2`, `${productCode}_3`, `${productCode}_4`];
   for (const name of names) {
@@ -1001,6 +1007,11 @@ function buildImageCandidates(productCode, dbUrl) {
     candidates.push(`${IMAGE_BASE_URL}${name}.png`);
   }
   if (dbUrl) candidates.push(dbUrl);
+  if (product && String(product.ProductSubCategory || '').toLowerCase() === 'bed' && productCode.length > 1) {
+    const baseCode = productCode.slice(0, -1);
+    candidates.push(`${IMAGE_BASE_URL}${baseCode}.jpg`);
+    candidates.push(`${IMAGE_BASE_URL}${baseCode}.png`);
+  }
   return [...new Set(candidates)];
 }
 
@@ -1128,8 +1139,8 @@ async function imageExists(url) {
  * @param {boolean} [useThumbnail=false] - Use thumbnail URLs for internal images
  * @returns {HTMLImageElement} Image element with fallback support
  */
-function createImageWithFallback(primaryUrl, productCode, altText, className, style, useThumbnail = false) {
-  return createImageFromCandidates(buildImageCandidates(productCode, primaryUrl), useThumbnail, altText, className, style);
+function createImageWithFallback(primaryUrl, productCode, altText, className, style, useThumbnail = false, product = null) {
+  return createImageFromCandidates(buildImageCandidates(productCode, primaryUrl, product), useThumbnail, altText, className, style);
 }
 
 
@@ -1226,7 +1237,8 @@ function addToInquiry(product) {
     code: product.Product_Code,
     description: product.WebDescription || '',
     collection: product.Collection || '',
-    category: product.ProductCategory || ''
+    category: product.ProductCategory || '',
+    subcategory: product.ProductSubCategory || ''
   });
   saveInquiryList(list);
   return true;
@@ -1370,7 +1382,8 @@ function renderInquiryList(container, items) {
       p.WebDescription || item.description || 'Product Image',
       'inquiry-item-image',
       'width: 80px; height: 80px; object-fit: cover;',
-      true
+      true,
+      item.product || (item.subcategory ? { ProductSubCategory: item.subcategory } : null)
     );
 
     const info = document.createElement('div');
