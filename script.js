@@ -145,9 +145,13 @@ async function loadProductDisplay(product, container, isCollectionPage = false, 
     // 3. Fallback additional images (_2.jpg, _3.jpg, etc.) if we don't have database images
     if (allImages.length === 1 && !product.MainImage) {
       // Only check for fallback images if we're using the fallback main image
-      for (let i = 2; i <= 4; i++) {
+      // Bed exception: use the base code (without trailing digit) and include _1.._4
+      const isBed = String(product.ProductSubCategory || '').toLowerCase() === 'beds' && /\d$/.test(product.Product_Code);
+      const fallbackCode = isBed ? product.Product_Code.slice(0, -1) : product.Product_Code;
+      const firstIndex = isBed ? 1 : 2;
+      for (let i = firstIndex; i <= 4; i++) {
         allImages.push({
-          candidates: [getFallbackImageUrl(product.Product_Code, i, 'jpg'), getFallbackImageUrl(product.Product_Code, i, 'png')],
+          candidates: [getFallbackImageUrl(fallbackCode, i, 'jpg'), getFallbackImageUrl(fallbackCode, i, 'png')],
           isMain: false,
           is3D: false
         });
@@ -993,7 +997,8 @@ function toFullSizeUrl(url) {
  * Builds the ordered candidate list for the main image of a product:
  * internal files first, then the database link.
  * Exception: for subcategory "Beds", if nothing else matches, the product code
- * without its trailing digit is tried as well (e.g. X79BH3 -> X79BH)
+ * without its trailing digit is tried as well, incl. its _1.._4 variants
+ * (e.g. X79BH3 -> X79BH.jpg, X79BH_1.jpg, ...)
  * @param {string} productCode - The product code
  * @param {string} dbUrl - The MainImage URL from the database (may be empty)
  * @param {object} [product] - The product (used for the Bed exception)
@@ -1009,8 +1014,11 @@ function buildImageCandidates(productCode, dbUrl, product = null) {
   if (dbUrl) candidates.push(dbUrl);
   if (product && String(product.ProductSubCategory || '').toLowerCase() === 'beds' && /\d$/.test(productCode)) {
     const baseCode = productCode.slice(0, -1);
-    candidates.push(`${IMAGE_BASE_URL}${baseCode}.jpg`);
-    candidates.push(`${IMAGE_BASE_URL}${baseCode}.png`);
+    const baseNames = [baseCode, `${baseCode}_1`, `${baseCode}_2`, `${baseCode}_3`, `${baseCode}_4`];
+    for (const name of baseNames) {
+      candidates.push(`${IMAGE_BASE_URL}${name}.jpg`);
+      candidates.push(`${IMAGE_BASE_URL}${name}.png`);
+    }
   }
   return [...new Set(candidates)];
 }
