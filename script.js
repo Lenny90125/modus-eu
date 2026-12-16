@@ -992,7 +992,7 @@ function toFullSizeUrl(url) {
 /**
  * Builds the ordered candidate list for the main image of a product:
  * internal files first, then the database link.
- * Exception: for subcategory "Bed", if nothing else matches, the product code
+ * Exception: for subcategory "Beds", if nothing else matches, the product code
  * without its trailing digit is tried as well (e.g. X79BH3 -> X79BH)
  * @param {string} productCode - The product code
  * @param {string} dbUrl - The MainImage URL from the database (may be empty)
@@ -1007,7 +1007,7 @@ function buildImageCandidates(productCode, dbUrl, product = null) {
     candidates.push(`${IMAGE_BASE_URL}${name}.png`);
   }
   if (dbUrl) candidates.push(dbUrl);
-  if (product && String(product.ProductSubCategory || '').toLowerCase() === 'bed' && /\d$/.test(productCode)) {
+  if (product && String(product.ProductSubCategory || '').toLowerCase() === 'beds' && /\d$/.test(productCode)) {
     const baseCode = productCode.slice(0, -1);
     candidates.push(`${IMAGE_BASE_URL}${baseCode}.jpg`);
     candidates.push(`${IMAGE_BASE_URL}${baseCode}.png`);
